@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="sakura">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>TabiLog Japan 🇯🇵 — Il tuo Planner di Viaggio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+JP:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+
+  <style>
+    :root {
+      --bg-app: #fff9fa;
+      --bg-panel: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #fdf2f4;
+      --text-main: #1f1924;
+      --text-muted: #6b5e6d;
+      --border: #f1dce2;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --accent-soft: rgba(225, 29, 72, 0.12);
+      --shadow: 0 6px 20px rgba(31, 25, 36, 0.08);
+      --radius: 14px;
+      --font-main: 'Inter', system-ui, sans-serif;
+    }
+
+    [data-theme="zen"] {
+      --bg-app: #f6f7f5;
+      --bg-panel: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef2ee;
+      --text-main: #1a241c;
+      --text-muted: #5c6b5f;
+      --border: #dce4dd;
+      --accent: #2e7d32;
+      --accent-hover: #1b5e20;
+      --accent-soft: rgba(46, 125, 50, 0.12);
+      --font-main: 'Inter', system-ui, sans-serif;
+    }
+
+    [data-theme="neon"] {
+      --bg-app: #090b14;
+      --bg-panel: #101424;
+      --bg-card: #161b30;
+      --bg-subtle: #1c233d;
+      --text-main: #f0f4ff;
+      --text-muted: #94a3b8;
+      --border: #262f4d;
+      --accent: #00e5ff;
+      --accent-hover: #00b8d4;
+      --accent-soft: rgba(0, 229, 255, 0.15);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      --font-main: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    [data-theme="kyoto"] {
+      --bg-app: #141110;
+      --bg-panel: #1c1816;
+      --bg-card: #241f1c;
+      --bg-subtle: #2e2622;
+      --text-main: #f7efe8;
+      --text-muted: #b5a499;
+      --border: #3a302b;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      --font-main: 'Noto Serif JP', serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 60px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 1000;
+      flex-shrink: 0;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+      box-shadow: 0 2px 10px var(--accent-soft);
+    }
+    [data-theme="neon"] .brand-logo { color: #050814; }
+    .trip-title-input {
+      background: transparent; border: 1px solid transparent; color: var(--text-main);
+      font-family: inherit; font-size: 16px; font-weight: 700; padding: 4px 8px;
+      border-radius: 8px; width: 240px; max-width: 40vw; text-overflow: ellipsis;
+    }
+    .trip-title-input:hover, .trip-title-input:focus {
+      border-color: var(--border); background: var(--bg-subtle); outline: none;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
+      padding: 7px 12px; border-radius: 10px; font-family: inherit; font-size: 13px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
+      gap: 6px; transition: all 0.15s ease; white-space: nowrap; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    [data-theme="neon"] .btn-primary { color: #050814; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 8px; }
+    .btn-danger { color: #ef4444; border-color: rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: rgba(239,68,68,0.1); border-color: #ef4444; }
+
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; width: 100%; }
+
+    .sidebar {
+      width: 470px; max-width: 100%; background: var(--bg-panel);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      min-height: 0; z-index: 500; flex-shrink: 0;
+    }
+
+    .nav-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 10px 12px 0;
+      gap: 6px; border-bottom: 1px solid var(--border); background: var(--bg-panel);
+    }
+    .nav-tab {
+      padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
+    }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-content { flex: 1; overflow-y: auto; padding: 14px; display: none; }
+    .tab-content.active { display: block; }
+
+    .days-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .days-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; flex: 1; }
+    .day-pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .day-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    [data-theme="neon"] .day-pill.active { color: #050814; }
+    .day-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    .day-accordion {
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card);
+      margin-bottom: 12px; overflow: hidden; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .day-accordion.on-map { border-color: var(--accent); box-shadow: 0 4px 16px var(--accent-soft); }
+
+    .day-acc-header {
+      background: var(--bg-subtle); padding: 11px 12px; display: flex;
+      align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none;
+    }
+    .day-acc-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .day-chevron { font-size: 11px; color: var(--text-muted); transition: transform 0.2s ease; flex-shrink: 0; }
+    .day-accordion.collapsed .day-chevron { transform: rotate(-90deg); }
+    .day-title-edit {
+      font-weight: 700; font-size: 14px; background: transparent; border: 1px solid transparent;
+      color: var(--text-main); width: 100%; font-family: inherit; padding: 2px 4px; border-radius: 6px; min-width: 0;
+    }
+    .day-title-edit:hover, .day-title-edit:focus { outline: none; border-color: var(--border); background: var(--bg-card); }
+
+    .day-acc-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .map-active-badge {
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent); color: #fff; white-space: nowrap;
+    }
+    [data-theme="neon"] .map-active-badge { color: #050814; }
+    .day-count-badge { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+    .day-acc-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
+    .day-accordion.collapsed .day-acc-body { display: none; }
+
+    .day-controls-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed var(--border);
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    .stop-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px; display: flex; gap: 11px; cursor: pointer; transition: all 0.15s ease; position: relative;
+    }
+    .stop-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+    .stop-thumb {
+      width: 76px; height: 76px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+      background: var(--bg-subtle); display: flex; align-items: center; justify-content: center;
+      font-size: 26px; overflow: hidden;
+    }
+    .stop-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .stop-body { flex: 1; min-width: 0; }
+    .stop-top { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .stop-badge {
+      width: 21px; height: 21px; border-radius: 50%; color: #fff; font-size: 11px;
+      font-weight: 700; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .stop-title { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stop-sub { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; display: flex; gap: 8px; }
+    .stop-desc {
+      font-size: 12px; color: var(--text-muted); display: -webkit-box;
+      -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4;
+    }
+    .stop-actions { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);
+      border-radius: 6px; padding: 3px 7px; font-size: 11px; cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .leg-connector {
+      position: relative; margin: 4px 0 4px 26px; padding: 6px 10px 6px 14px;
+      border-left: 3.5px solid #10b981; display: flex; flex-direction: column; gap: 5px;
+    }
+    .leg-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px;
+    }
+    .leg-color-dot {
+      width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .leg-select {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 7px; padding: 3px 7px; font-size: 11.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .leg-meta { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .leg-note-input {
+      width: 100%; background: transparent; border: none; border-bottom: 1px dashed transparent;
+      color: var(--text-muted); font-size: 11px; font-family: inherit; padding: 2px 2px;
+    }
+    .leg-note-input:hover, .leg-note-input:focus { outline: none; border-bottom-color: var(--accent); color: var(--text-main); }
+
+    .search-box { display: flex; gap: 6px; margin-bottom: 10px; }
+    .input {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-main); font-family: inherit; font-size: 13px;
+    }
+    .input:focus { outline: none; border-color: var(--accent); }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-main); font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .result-item {
+      border: 1px solid var(--border); background: var(--bg-card); border-radius: 12px;
+      padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+
+    .ai-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+    }
+    .ai-log {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; min-height: 150px; max-height: 290px; overflow-y: auto;
+      font-size: 13px; line-height: 1.5; margin-bottom: 10px;
+    }
+    .ai-msg { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+    .ai-msg:last-child { border-bottom: none; margin-bottom: 0; }
+
+    .map-container { flex: 1; position: relative; min-width: 0; min-height: 0; height: 100%; }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; background: #dbe4ee; z-index: 1; }
+
+    .map-filter-dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(190deg) brightness(92%) contrast(95%) saturate(130%); }
+    .map-filter-ukiyoe .leaflet-tile-pane { filter: sepia(52%) contrast(95%) brightness(97%) saturate(90%); }
+    .map-filter-sakura .leaflet-tile-pane { filter: sepia(18%) hue-rotate(305deg) saturate(112%) brightness(102%); }
+
+    .map-day-banner {
+      position: absolute; top: 12px; left: 52px; z-index: 800; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; max-width: 300px;
+    }
+
+    .map-style-bar {
+      position: absolute; top: 12px; right: 12px; z-index: 800; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 6px; box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 370px);
+    }
+    .map-style-btn {
+      border: none; background: transparent; color: var(--text-main); padding: 5px 9px;
+      border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .map-style-btn.active { background: var(--accent); color: #fff; }
+    [data-theme="neon"] .map-style-btn.active { color: #050814; }
+
+    /* Legenda colori tragitti */
+    .map-legend {
+      position: absolute;
+      bottom: 58px;
+      left: 12px;
+      z-index: 800;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .legend-line {
+      width: 22px;
+      height: 4px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .map-hint {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 800;
+      background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; box-shadow: var(--shadow);
+      pointer-events: none; white-space: nowrap;
+    }
+
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+      border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35); cursor: grab;
+    }
+    .custom-pin-inner {
+      transform: rotate(45deg); color: #fff; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; gap: 1px;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--bg-panel); color: var(--text-main); border-radius: 14px;
+      border: 1px solid var(--border); padding: 0; overflow: hidden;
+    }
+    .leaflet-popup-content { margin: 0; width: 265px !important; }
+    .popup-img { width: 100%; height: 120px; object-fit: cover; display: block; background: var(--bg-subtle); }
+    .popup-body { padding: 10px 12px; }
+    .popup-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .popup-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+      z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 18px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .form-group { margin-bottom: 11px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .emoji-picker { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .emoji-opt {
+      border: 1px solid var(--border); background: var(--bg-subtle); border-radius: 8px;
+      padding: 4px 8px; cursor: pointer; font-size: 16px;
+    }
+    .emoji-opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+    .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .theme-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      cursor: pointer; background: var(--bg-subtle); text-align: left;
+    }
+    .theme-card.active { border: 2px solid var(--accent); }
+
+    .mobile-toggle {
+      display: none; position: fixed; bottom: 20px; right: 16px; z-index: 1500;
+      padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+
+    @media (max-width: 980px) {
+      .map-day-banner { display: none; }
+      .map-style-bar { max-width: calc(100% - 70px); }
+    }
+    @media (max-width: 860px) {
+      .sidebar { width: 100%; position: absolute; inset: 0; }
+      .sidebar.mobile-hidden { display: none; }
+      .mobile-toggle { display: inline-flex; }
+      .trip-title-input { width: 145px; font-size: 14px; }
+      .btn-hide-sm { display: none; }
+      .map-hint { display: none; }
+      .map-legend { bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⛩️</div>
+      <input id="tripTitleInput" class="trip-title-input" value="Viaggio in Giappone 🇯🇵" title="Clicca per modificare il titolo" />
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" onclick="openModal('themeModal')">🎨 <span class="btn-hide-sm">Stile Sito</span></button>
+      <button class="btn" onclick="switchTab('ai')">✨ <span class="btn-hide-sm">AI Planner</span></button>
+      <button class="btn btn-primary" onclick="openModal('shareModal')">🚀 <span class="btn-hide-sm">Condividi / Pubblica</span></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside id="sidebar" class="sidebar">
+      <div class="nav-tabs">
+        <div class="nav-tab active" data-tab="itinerary" onclick="switchTab('itinerary')">📅 Itinerario</div>
+        <div class="nav-tab" data-tab="explore" onclick="switchTab('explore')">🔍 Esplora</div>
+        <div class="nav-tab" data-tab="ai" onclick="switchTab('ai')">✨ AI Giappone</div>
+      </div>
+
+      <section id="tab-itinerary" class="tab-content active">
+        <div class="days-toolbar">
+          <div id="daysBar" class="days-bar"></div>
+          <button class="btn btn-sm" onclick="toggleAllAccordions()" title="Apri o chiudi tutti i giorni">⇅</button>
+        </div>
+        <div id="daysAccordionList"></div>
+      </section>
+
+      <section id="tab-explore" class="tab-content">
+        <div class="search-box">
+          <input id="searchInput" class="input" placeholder="Cerca luoghi in Giappone (es. Ramen Shibuya, Kyoto)..." onkeydown="if(event.key==='Enter') searchPhoton()" />
+          <button class="btn btn-primary" onclick="searchPhoton()">Cerca</button>
+        </div>
+        <div class="form-label" style="margin-bottom:6px;">Scopri intorno alla vista attuale della mappa:</div>
+        <div class="quick-chips">
+          <button class="chip" onclick="searchNearbyOSM('restaurant')">🍜 Ristoranti</button>
+          <button class="chip" onclick="searchNearbyOSM('temple')">⛩️ Templi & Santuari</button>
+          <button class="chip" onclick="searchNearbyOSM('cafe')">☕ Café & Matcha</button>
+          <button class="chip" onclick="searchNearbyOSM('hotel')">🏨 Hotel</button>
+          <button class="chip" onclick="searchNearbyOSM('attraction')">🎡 Attrazioni</button>
+        </div>
+        <div id="searchStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
+        <div id="searchResults"></div>
+      </section>
+
+      <section id="tab-ai" class="tab-content">
+        <div class="ai-box">
+          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">🤖 Generatore Itinerario Giappone (100% Gratuito)</div>
+          <div class="form-row" style="margin-bottom:8px;">
+            <select id="aiCity" class="input">
+              <option value="Tokyo">🗼 Tokyo</option>
+              <option value="Kyoto">⛩️ Kyoto</option>
+              <option value="Osaka">🐙 Osaka</option>
+              <option value="Nara">🦌 Nara</option>
+              <option value="Hakone">🗻 Hakone & Fuji</option>
+              <option value="Kamakura">🌊 Kamakura</option>
+              <option value="Hiroshima">🕊️ Hiroshima & Miyajima</option>
+            </select>
+            <select id="aiMood" class="input">
+              <option value="all">✨ Mix Completo</option>
+              <option value="food">🍜 Foodie & Street Food</option>
+              <option value="culture">⛩️ Templi & Tradizione</option>
+              <option value="pop">🎮 Anime, Tech & Neon</option>
+              <option value="nature">🌸 Natura & Relax</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <select id="aiTargetDay" class="input"></select>
+            <button class="btn btn-primary" onclick="generateLocalAIStops()">✨ Aggiungi Tappe</button>
+          </div>
+        </div>
+
+        <div id="aiLog" class="ai-log">
+          <div class="ai-msg">
+            <strong>TabiBot 🇯🇵:</strong> Ciao! Posso generare tappe geolocalizzate in Giappone gratuitamente, ottimizzare i percorsi del giorno o collegarmi gratuitamente a <strong>Google Gemini</strong> se inserisci la tua API key personale.
+          </div>
+        </div>
+
+        <div class="search-box">
+          <input id="aiPrompt" class="input" placeholder="Chiedi all'AI (es. 'Migliori posti per ramen a Shinjuku')..." onkeydown="if(event.key==='Enter') handleAIChat()" />
+          <button class="btn btn-primary" onclick="handleAIChat()">Invia</button>
+        </div>
+
+        <details style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+          <summary style="cursor:pointer; font-weight:600;">⚙️ Collega Google Gemini Free Tier (Opzionale)</summary>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <span>Ottieni una chiave gratis su <em>aistudio.google.com</em> (salvata solo sul tuo browser):</span>
+            <input id="geminiKeyInput" type="password" class="input" placeholder="Incolla Gemini API Key (AIza...)" onchange="saveGeminiConfig()" />
+            <input id="geminiModelInput" class="input" value="gemini-2.5-flash" placeholder="Modello (es. gemini-2.5-flash)" onchange="saveGeminiConfig()" />
+          </div>
+        </details>
+      </section>
+    </aside>
+
+    <section class="map-container">
+      <div id="mapDayBanner" class="map-day-banner"></div>
+      <div class="map-style-bar" id="mapStyleBar">
+        <button class="map-style-btn active" data-style="street" onclick="setMapStyle('street')">🗺️ Standard</button>
+        <button class="map-style-btn" data-style="gsi" onclick="setMapStyle('gsi')">🇯🇵 Giappone GSI</button>
+        <button class="map-style-btn" data-style="light" onclick="setMapStyle('light')">🤍 Minimal</button>
+        <button class="map-style-btn" data-style="dark" onclick="setMapStyle('dark')">🌃 Cyberpunk</button>
+        <button class="map-style-btn" data-style="ukiyoe" onclick="setMapStyle('ukiyoe')">📜 Ukiyo-e</button>
+        <button class="map-style-btn" data-style="sakura" onclick="setMapStyle('sakura')">🌸 Sakura</button>
+        <button class="map-style-btn" data-style="sat" onclick="setMapStyle('sat')">🛰️ Satellite</button>
+        <button class="map-style-btn" data-style="topo" onclick="setMapStyle('topo')">⛰️ Topo</button>
+      </div>
+      <div id="map"></div>
+      <div class="map-legend" id="mapLegend"></div>
+      <div class="map-hint" id="mapHint">💡 Clicca sulla mappa per aggiungere • Trascina un pin per spostarlo</div>
+    </section>
+  </main>
+
+  <button id="mobileToggleBtn" class="btn btn-primary mobile-toggle" onclick="toggleMobileView()">🗺️ Vedi Mappa</button>
+
+  <!-- MODAL: AGGIUNGI / MODIFICA TAPPA -->
+  <div id="stopModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="stopModalTitle">📍 Nuovo Segnaposto</h3>
+        <button class="btn btn-sm" onclick="closeModal('stopModal')">✕</button>
+      </div>
+      <input type="hidden" id="editStopId" />
+      <div class="form-group">
+        <label class="form-label">Nome del luogo *</label>
+        <div style="display:flex; gap:6px;">
+          <input id="stopName" class="input" placeholder="Es. Senso-ji, Ichiran Ramen, Monte Fuji..." />
+          <button class="btn btn-sm" type="button" onclick="autoFetchWikipedia()" title="Cerca foto e descrizione gratis su Wikipedia">✨ Info & Foto</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Giorno</label>
+          <select id="stopDay" class="input"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Orario</label>
+          <input id="stopTime" class="input" placeholder="Es. 09:30" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Categoria</label>
+          <select id="stopCat" class="input">
+            <option value="Attrazione">Attrazione / Tempio</option>
+            <option value="Ristorante">Ristorante / Cibo</option>
+            <option value="Hotel">Hotel / Ryokan</option>
+            <option value="Trasporto">Stazione / Trasporto</option>
+            <option value="Shopping">Shopping / Quartiere</option>
+            <option value="Natura">Natura / Parco</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Colore Pin</label>
+          <input id="stopColor" type="color" class="input" style="height:38px; padding:3px;" value="#e11d48" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Icona personalizzata</label>
+        <input id="stopIcon" class="input" value="⛩️" style="width:70px; text-align:center; font-size:18px;" />
+        <div class="emoji-picker">
+          <span class="emoji-opt" onclick="pickEmoji('⛩️')">⛩️</span>
+          <span class="emoji-opt" onclick="pickEmoji('🍜')">🍜</span>
+          <span class="emoji-opt" onclick="pickEmoji('🍣')">🍣</span>
+          <span class="emoji-opt" onclick="pickEmoji('🗼')">🗼</span>
+          <span class="emoji-opt" onclick="pickEmoji('🏯')">🏯</span>
+          <span class="emoji-opt" onclick="pickEmoji('🌸')">🌸</span>
+          <span class="emoji-opt" onclick="pickEmoji('🗻')">🗻</span>
+          <span class="emoji-opt" onclick="pickEmoji('🚅')">🚅</span>
+          <span class="emoji-opt" onclick="pickEmoji('🏨')">🏨</span>
+          <span class="emoji-opt" onclick="pickEmoji('🛍️')">🛍️</span>
+          <span class="emoji-opt" onclick="pickEmoji('☕')">☕</span>
+          <span class="emoji-opt" onclick="pickEmoji('🦌')">🦌</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Latitudine</label>
+          <input id="stopLat" type="number" step="any" class="input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Longitudine</label>
+          <input id="stopLng" type="number" step="any" class="input" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL Foto (lascia vuoto o clicca "✨ Info & Foto")</label>
+        <input id="stopPhoto" class="input" placeholder="https://..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrizione & Note</label>
+        <textarea id="stopDesc" class="input" rows="3" placeholder="Cosa vedere, piatti da provare, consigli..."></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('stopModal')">Annulla</button>
+        <button class="btn btn-primary" onclick="saveStopFromModal()">💾 Salva Segnaposto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STILE SITO -->
+  <div id="themeModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🎨 Personalizza Stile del Sito</h3>
+        <button class="btn btn-sm" onclick="closeModal('themeModal')">✕</button>
+      </div>
+      <div class="theme-grid">
+        <div class="theme-card" data-theme-pick="sakura" onclick="applySiteTheme('sakura')">
+          <strong>🌸 Sakura</strong><br><small style="color:var(--text-muted)">Elegante, rosa ciliegio e crema</small>
+        </div>
+        <div class="theme-card" data-theme-pick="zen" onclick="applySiteTheme('zen')">
+          <strong>🎋 Zen Minimal</strong><br><small style="color:var(--text-muted)">Pulito stile Wanderlog, verde matcha</small>
+        </div>
+        <div class="theme-card" data-theme-pick="neon" onclick="applySiteTheme('neon')">
+          <strong>🌃 Tokyo Neon</strong><br><small style="color:var(--text-muted)">Dark mode ciano cyberpunk</small>
+        </div>
+        <div class="theme-card" data-theme-pick="kyoto" onclick="applySiteTheme('kyoto')">
+          <strong>🏮 Kyoto Notte</strong><br><small style="color:var(--text-muted)">Scuro caldo, oro e serif</small>
+        </div>
+      </div>
+      <div class="ai-box">
+        <div style="font-weight:700; font-size:13px; margin-bottom:8px;">🖌️ Personalizzazione Libera</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Colore Principale</label>
+            <input id="customAccent" type="color" class="input" style="height:38px; padding:3px;" value="#e11d48" onchange="applyCustomAccent(this.value)" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Font del Sito</label>
+            <select id="customFont" class="input" onchange="applyCustomFont(this.value)">
+              <option value="'Inter', sans-serif">Moderno (Inter)</option>
+              <option value="'Noto Serif JP', serif">Editoriale Giapponese</option>
+              <option value="'Space Grotesk', sans-serif">Futuristico (Tokyo)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONDIVIDI & PUBBLICA ONLINE -->
+  <div id="shareModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🚀 Condividi & Pubblica Online (0€)</h3>
+        <button class="btn btn-sm" onclick="closeModal('shareModal')">✕</button>
+      </div>
+      <div class="ai-box">
+        <div style="font-weight:700; font-size:13px; margin-bottom:6px;">🔗 Link Diretto al Tuo Itinerario</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Genera un URL che contiene tutto il tuo viaggio: chiunque aprirà il link vedrà i tuoi giorni e i tuoi segnaposto.</p>
+        <button class="btn btn-primary" onclick="copyShareUrl()">📋 Copia Link Condivisibile</button>
+        <span id="shareFeedback" style="font-size:12px; margin-left:8px; color:var(--accent);"></span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn" onclick="exportTripJSON()">⬇️ Scarica JSON</button>
+        <label class="btn" style="cursor:pointer;">⬆️ Importa JSON <input type="file" accept=".json" style="display:none;" onchange="importTripJSON(event)" /></label>
+        <button class="btn btn-danger" onclick="resetToDefaultTrip()">↺ Ripristina Demo Giappone</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border); padding-top:10px;">
+        <strong>Come pubblicarlo gratis online per tutti:</strong><br>
+        1. Salva questa pagina come <code>index.html</code>.<br>
+        2. Caricala gratis su <strong>app.netlify.com/drop</strong> o <strong>GitHub Pages</strong>.<br>
+        3. In 30 secondi avrai un sito pubblico HTTPS gratuito!
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    if (typeof L === "undefined") {
+      document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
+
+  <script>
+    const DAY_COLORS = ['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777'];
+
+    // Ogni mezzo di trasporto ha un COLORE DISTINTIVO e stile sulla mappa
+    const TRANSPORT_MODES = {
+      foot:       { label: "🚶 A piedi",       short: "A piedi",       icon: "🚶", color: "#10b981", speedKmh: 4.5,  osrm: "foot",    dash: "3, 6",   weight: 4.5 },
+      metro:      { label: "🚇 Metro / Treno", short: "Metro / Treno", icon: "🚇", color: "#2563eb", speedKmh: 30,   osrm: null,      dash: "8, 6",   weight: 4.5 },
+      shinkansen: { label: "🚄 Shinkansen",    short: "Shinkansen",    icon: "🚄", color: "#e11d48", speedKmh: 220,  osrm: null,      dash: "14, 7",  weight: 5.5 },
+      bus:        { label: "🚌 Autobus",       short: "Autobus",       icon: "🚌", color: "#f59e0b", speedKmh: 22,   osrm: "driving", dash: null,     weight: 4.5 },
+      car:        { label: "🚕 Taxi / Auto",   short: "Taxi / Auto",   icon: "🚕", color: "#8b5cf6", speedKmh: 35,   osrm: "driving", dash: null,     weight: 4.5 },
+      ferry:      { label: "⛴️ Traghetto",     short: "Traghetto",     icon: "⛴️", color: "#06b6d4", speedKmh: 25,   osrm: null,      dash: "6, 8",   weight: 4.5 }
+    };
+
+    const DEFAULT_TRIP = {
+      title: "Viaggio in Giappone 🇯🇵",
+      theme: "sakura",
+      mapStyle: "street",
+      days: [
+        { id: "d1", title: "Giorno 1: Tokyo Storica (Asakusa & Ueno)", color: "#e11d48", collapsed: false },
+        { id: "d2", title: "Giorno 2: Tokyo Pop (Harajuku, Shibuya, Shinjuku)", color: "#2563eb", collapsed: true },
+        { id: "d3", title: "Giorno 3: Monte Fuji & Hakone", color: "#059669", collapsed: true },
+        { id: "d4", title: "Giorno 4: Kyoto Imperiale & Templi", color: "#d97706", collapsed: true },
+        { id: "d5", title: "Giorno 5: Nara & Osaka Street Food", color: "#7c3aed", collapsed: true }
+      ],
+      stops: [
+        { id: "s1", dayId: "d1", name: "Tempio Senso-ji", category: "Attrazione", icon: "⛩️", color: "#e11d48", time: "09:00", lat: 35.714765, lng: 139.796655, description: "Il tempio buddista più antico di Tokyo, famoso per la grande lanterna rossa Kaminarimon e la via Nakamise.", photo: "", wikiTitle: "Sensō-ji", transportToNext: "foot", transportNote: "Passeggiata su Nakamise-dori" },
+        { id: "s2", dayId: "d1", name: "Asakusa Kagetsudo (Melonpan)", category: "Ristorante", icon: "🍈", color: "#e11d48", time: "11:00", lat: 35.7153, lng: 139.7952, description: "Storica pasticceria vicino al Senso-ji celebre per il Melonpan caldo e croccante.", photo: "", wikiTitle: "Asakusa", transportToNext: "metro", transportNote: "Linea Tobu Skytree" },
+        { id: "s3", dayId: "d1", name: "Tokyo Skytree", category: "Attrazione", icon: "🗼", color: "#e11d48", time: "14:00", lat: 35.710063, lng: 139.8107, description: "Torre panoramica alta 634 metri con vista spettacolare su tutta Tokyo e sul Monte Fuji nelle giornate limpide.", photo: "", wikiTitle: "Tokyo Skytree", transportToNext: "bus", transportNote: "Bus / Metro verso Ueno" },
+        { id: "s4", dayId: "d1", name: "Parco di Ueno & Ameyoko", category: "Natura", icon: "🌸", color: "#e11d48", time: "17:00", lat: 35.7141, lng: 139.7741, description: "Parco famoso per i ciliegi in fiore, musei nazionali e il vivace mercato all'aperto di Ameyoko.", photo: "", wikiTitle: "Ueno Park", transportToNext: "foot", transportNote: "" },
+
+        { id: "s5", dayId: "d2", name: "Santuario Meiji Jingu", category: "Attrazione", icon: "⛩️", color: "#2563eb", time: "09:30", lat: 35.676398, lng: 139.699326, description: "Oasi di pace immersa in una foresta secolare nel cuore di Tokyo, dedicata all'Imperatore Meiji.", photo: "", wikiTitle: "Meiji Shrine", transportToNext: "foot", transportNote: "Uscita sud verso Harajuku" },
+        { id: "s6", dayId: "d2", name: "Takeshita Street (Harajuku)", category: "Shopping", icon: "🛍️", color: "#2563eb", time: "11:30", lat: 35.6715, lng: 139.7031, description: "Strada iconica della moda giovanile giapponese, crêpe colorate e negozi eccentrici.", photo: "", wikiTitle: "Takeshita Street", transportToNext: "foot", transportNote: "Passeggiata lungo Cat Street" },
+        { id: "s7", dayId: "d2", name: "Shibuya Crossing & Hachiko", category: "Attrazione", icon: "🚶", color: "#2563eb", time: "15:00", lat: 35.659495, lng: 139.700553, description: "L'incrocio pedonale più trafficato del mondo e la celebre statua del cane fedele Hachiko.", photo: "", wikiTitle: "Shibuya Crossing", transportToNext: "metro", transportNote: "JR Yamanote Line verso Shinjuku" },
+        { id: "s8", dayId: "d2", name: "Omoide Yokocho (Shinjuku)", category: "Ristorante", icon: "🍜", color: "#2563eb", time: "19:30", lat: 35.6929, lng: 139.6995, description: "Suggestivi vicoli di lanterne pieni di minuscoli izakaya per gustare yakitori e ramen.", photo: "", wikiTitle: "Shinjuku", transportToNext: "foot", transportNote: "" },
+
+        { id: "s9", dayId: "d3", name: "Pagoda Chureito", category: "Attrazione", icon: "🗻", color: "#059669", time: "09:30", lat: 35.5012, lng: 138.8014, description: "Uno dei panorami più fotografati del Giappone: la pagoda rossa a cinque piani con il Monte Fuji sullo sfondo.", photo: "", wikiTitle: "Chureito Pagoda", transportToNext: "metro", transportNote: "Treno Fujikyu Line fino a Kawaguchiko" },
+        { id: "s10", dayId: "d3", name: "Lago Kawaguchiko", category: "Natura", icon: "🌊", color: "#059669", time: "12:30", lat: 35.5171, lng: 138.7518, description: "Splendido lago ai piedi del Monte Fuji, perfetto per pranzo vista vulcano e passeggiata sul lungolago.", photo: "", wikiTitle: "Lake Kawaguchi", transportToNext: "bus", transportNote: "" },
+
+        { id: "s11", dayId: "d4", name: "Fushimi Inari-taisha", category: "Attrazione", icon: "⛩️", color: "#d97706", time: "08:00", lat: 34.96714, lng: 135.77267, description: "Santuario shintoista celebre per le migliaia di portali torii vermigli che si snodano lungo il monte Inari.", photo: "", wikiTitle: "Fushimi Inari-taisha", transportToNext: "metro", transportNote: "Linea Keihan fino a Gion-Shijo" },
+        { id: "s12", dayId: "d4", name: "Mercato Nishiki", category: "Ristorante", icon: "🍡", color: "#d97706", time: "12:00", lat: 35.0050, lng: 135.7649, description: "La 'cucina di Kyoto': galleria coperta lunga cinque isolati tra street food, matcha e specialità locali.", photo: "", wikiTitle: "Nishiki Market", transportToNext: "bus", transportNote: "Autobus #207 per Kiyomizu-michi" },
+        { id: "s13", dayId: "d4", name: "Kiyomizu-dera & Gion", category: "Attrazione", icon: "🏯", color: "#d97706", time: "15:00", lat: 34.994856, lng: 135.785046, description: "Tempio patrimonio UNESCO con terrazza panoramica in legno e passeggiata serale tra le case da tè di Gion.", photo: "", wikiTitle: "Kiyomizu-dera", transportToNext: "foot", transportNote: "" },
+
+        { id: "s14", dayId: "d5", name: "Parco di Nara & Todai-ji", category: "Natura", icon: "🦌", color: "#7c3aed", time: "09:30", lat: 34.6851, lng: 135.8430, description: "Incontra i cervi sika in libertà e visita il maestoso Grande Buddha di bronzo nel tempio Todai-ji.", photo: "", wikiTitle: "Nara Park", transportToNext: "metro", transportNote: "Treno Kintetsu / JR verso Osaka" },
+        { id: "s15", dayId: "d5", name: "Castello di Osaka", category: "Attrazione", icon: "🏯", color: "#7c3aed", time: "14:00", lat: 34.6873, lng: 135.5262, description: "Uno dei castelli più famosi del Giappone, circondato da fossati e giardini di ciliegi e albicocchi.", photo: "", wikiTitle: "Osaka Castle", transportToNext: "car", transportNote: "Taxi / Metro verso Dotonbori" },
+        { id: "s16", dayId: "d5", name: "Dotonbori (Osaka)", category: "Ristorante", icon: "🐙", color: "#7c3aed", time: "19:00", lat: 34.6687, lng: 135.5013, description: "Il cuore pulsante dello street food e delle insegne al neon di Osaka: imperdibili takoyaki e okonomiyaki!", photo: "", wikiTitle: "Dōtonbori", transportToNext: "foot", transportNote: "" }
+      ]
+    };
+
+    let trip = loadInitialTrip();
+    let activeMapDayId = (trip.days[0] && trip.days[0].id) || null;
+    let map, currentTileGroup, markersLayer, routesLayer;
+    let routeCache = {};
+    let showingMobileMap = false;
+
+    const TILE_PROVIDERS = {
+      street: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", maxNativeZoom: 18, filter: "" },
+      gsi: { url: "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", attr: "Map © GSI Japan (国土地理院)", maxNativeZoom: 18, filter: "" },
+      light: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", overlayUrl: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", maxNativeZoom: 16, filter: "" },
+      dark: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", maxNativeZoom: 18, filter: "map-filter-dark" },
+      ukiyoe: { url: "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", attr: "Map © GSI Japan (国土地理院)", maxNativeZoom: 18, filter: "map-filter-ukiyoe" },
+      sakura: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", maxNativeZoom: 18, filter: "map-filter-sakura" },
+      sat: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", overlayUrl: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri World Imagery", maxNativeZoom: 18, filter: "" },
+      topo: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri World Topo", maxNativeZoom: 18, filter: "" }
+    };
+
+    function encodeTripToB64(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function decodeTripFromB64(b64) {
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function loadInitialTrip() {
+      try {
+        if (location.hash.startsWith("#trip=")) {
+          const parsed = decodeTripFromB64(location.hash.slice(6));
+          if (parsed && parsed.days && parsed.stops) return normalizeTrip(parsed);
+        }
+        const saved = localStorage.getItem("tablog_japan_v3");
+        if (saved) return normalizeTrip(JSON.parse(saved));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_TRIP));
+    }
+
+    function normalizeTrip(t) {
+      t.days.forEach((d, idx) => { if (typeof d.collapsed !== "boolean") d.collapsed = idx > 0; });
+      t.stops.forEach(s => { if (!s.transportToNext) s.transportToNext = "foot"; });
+      return t;
+    }
+
+    function saveState() {
+      try { localStorage.setItem("tablog_japan_v3", JSON.stringify(trip)); } catch (e) {}
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("tripTitleInput").value = trip.title;
+      document.getElementById("tripTitleInput").addEventListener("input", (e) => { trip.title = e.target.value; saveState(); });
+      applySiteTheme(trip.theme || "sakura", false);
+      renderLegend();
+
+      if (typeof L === "undefined") {
+        document.getElementById("map").innerHTML = `<div style="display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:#333;"><div><h3>⚠️ Mappa non caricata</h3><p style="margin-top:8px;font-size:13px;">Controlla la connessione internet.</p></div></div>`;
+        return;
+      }
+
+      initMap();
+      setMapStyle(TILE_PROVIDERS[trip.mapStyle] ? trip.mapStyle : "street", false);
+      renderAll();
+      fitMapToActiveDay();
+      hydrateDefaultPhotos();
+
+      try {
+        document.getElementById("geminiKeyInput").value = localStorage.getItem("tablog_gemini_key") || "";
+        document.getElementById("geminiModelInput").value = localStorage.getItem("tablog_gemini_model") || "gemini-2.5-flash";
+      } catch (e) {}
+    });
+
+    function renderLegend() {
+      const el = document.getElementById("mapLegend");
+      if (!el) return;
+      el.innerHTML = Object.values(TRANSPORT_MODES).map(cfg => `
+        <div class="legend-item">
+          <span class="legend-line" style="background:${cfg.color}; ${cfg.dash ? 'border-top: 2px dashed ' + cfg.color + '; background: transparent; height:0;' : ''}"></span>
+          <span>${cfg.icon} ${cfg.short}</span>
+        </div>
+      `).join("");
+    }
+
+    function initMap() {
+      map = L.map("map", { zoomControl: true }).setView([35.71, 139.79], 13);
+      currentTileGroup = L.layerGroup().addTo(map);
+      routesLayer = L.layerGroup().addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      map.on("click", (e) => openNewStopModal(e.latlng.lat, e.latlng.lng));
+      setTimeout(() => map.invalidateSize(), 250);
+      window.addEventListener("resize", () => map.invalidateSize());
+    }
+
+    function setMapStyle(styleKey, persist = true) {
+      if (!map) return;
+      const key = TILE_PROVIDERS[styleKey] ? styleKey : "street";
+      const cfg = TILE_PROVIDERS[key];
+
+      currentTileGroup.clearLayers();
+      const baseLayer = L.tileLayer(cfg.url, { attribution: cfg.attr, maxNativeZoom: cfg.maxNativeZoom || 18, maxZoom: 19 }).addTo(currentTileGroup);
+
+      let tileErrors = 0;
+      baseLayer.on("tileerror", () => { tileErrors++; if (tileErrors === 4 && key !== "gsi") setMapStyle("gsi", false); });
+
+      if (cfg.overlayUrl) {
+        L.tileLayer(cfg.overlayUrl, { maxNativeZoom: cfg.maxNativeZoom || 18, maxZoom: 19 }).addTo(currentTileGroup);
+      }
+
+      const mapEl = document.getElementById("map");
+      mapEl.classList.remove("map-filter-dark", "map-filter-ukiyoe", "map-filter-sakura");
+      if (cfg.filter) mapEl.classList.add(cfg.filter);
+
+      document.querySelectorAll(".map-style-btn").forEach(b => b.classList.toggle("active", b.dataset.style === key));
+      if (persist) { trip.mapStyle = key; saveState(); }
+    }
+
+    function renderAll() {
+      if (!trip.days.some(d => d.id === activeMapDayId)) activeMapDayId = (trip.days[0] && trip.days[0].id) || null;
+      renderDaysBar();
+      renderDaysAccordions();
+      updateMapMarkersAndRoutes();
+      populateDaySelects();
+    }
+
+    function renderDaysBar() {
+      const bar = document.getElementById("daysBar");
+      let html = "";
+      trip.days.forEach((d, idx) => {
+        html += `<button class="day-pill ${activeMapDayId === d.id ? 'active' : ''}" onclick="selectDay('${d.id}')">
+          <span class="day-dot" style="background:${d.color}"></span> G${idx + 1}
+        </button>`;
+      });
+      html += `<button class="day-pill" onclick="addDay()">+ Giorno</button>`;
+      bar.innerHTML = html;
+    }
+
+    function selectDay(dayId) {
+      activeMapDayId = dayId;
+      const day = trip.days.find(d => d.id === dayId);
+      if (day) day.collapsed = false;
+      saveState();
+      renderAll();
+      fitMapToActiveDay();
+      const accEl = document.getElementById("acc-" + dayId);
+      if (accEl) accEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function toggleDayAccordion(dayId) {
+      const day = trip.days.find(d => d.id === dayId);
+      if (!day) return;
+      day.collapsed = !day.collapsed;
+      if (!day.collapsed) activeMapDayId = day.id;
+      saveState();
+      renderAll();
+      if (!day.collapsed) fitMapToActiveDay();
+    }
+
+    function toggleAllAccordions() {
+      const anyOpen = trip.days.some(d => !d.collapsed);
+      trip.days.forEach(d => d.collapsed = anyOpen);
+      saveState();
+      renderDaysAccordions();
+    }
+
+    function showDayOnMap(dayId) {
+      activeMapDayId = dayId;
+      const day = trip.days.find(d => d.id === dayId);
+      if (day) day.collapsed = false;
+      saveState();
+      renderAll();
+      fitMapToActiveDay();
+    }
+
+    function addDay() {
+      const idx = trip.days.length + 1;
+      const newDay = { id: "d" + Date.now(), title: `Giorno ${idx}: Nuova Tappa in Giappone`, color: DAY_COLORS[(idx - 1) % DAY_COLORS.length], collapsed: false };
+      trip.days.push(newDay);
+      activeMapDayId = newDay.id;
+      saveState();
+      renderAll();
+    }
+
+    function renameDay(dayId, val) {
+      const d = trip.days.find(x => x.id === dayId);
+      if (d) { d.title = val; saveState(); renderDaysBar(); updateMapDayBanner(); populateDaySelects(); }
+    }
+
+    function deleteDay(dayId) {
+      if (!confirm("Eliminare questo giorno e le sue tappe?")) return;
+      trip.days = trip.days.filter(d => d.id !== dayId);
+      trip.stops = trip.stops.filter(s => s.dayId !== dayId);
+      activeMapDayId = (trip.days[0] && trip.days[0].id) || null;
+      saveState();
+      renderAll();
+      fitMapToActiveDay();
+    }
+
+    function renderDaysAccordions() {
+      const container = document.getElementById("daysAccordionList");
+      let html = "";
+
+      trip.days.forEach((day) => {
+        const dayStops = trip.stops.filter(s => s.dayId === day.id);
+        const isOnMap = activeMapDayId === day.id;
+
+        html += `
+          <div id="acc-${day.id}" class="day-accordion ${day.collapsed ? 'collapsed' : ''} ${isOnMap ? 'on-map' : ''}">
+            <div class="day-acc-header" onclick="toggleDayAccordion('${day.id}')">
+              <div class="day-acc-left">
+                <span class="day-chevron">▼</span>
+                <span class="day-dot" style="background:${day.color}"></span>
+                <input class="day-title-edit" value="${escapeHtml(day.title)}" onclick="event.stopPropagation()" onchange="renameDay('${day.id}', this.value)" />
+              </div>
+              <div class="day-acc-right" onclick="event.stopPropagation()">
+                <span class="day-count-badge">${dayStops.length} tappe</span>
+                ${isOnMap
+                  ? `<span class="map-active-badge">🗺️ Sulla mappa</span>`
+                  : `<button class="btn btn-sm" onclick="showDayOnMap('${day.id}')">🗺️ Vedi</button>`}
+              </div>
+            </div>
+
+            <div class="day-acc-body">
+              <div class="day-controls-bar">
+                <span id="summary-${day.id}">${dayStops.length > 1 ? 'Calcolo spostamenti...' : dayStops.length + ' tappa'}</span>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-sm btn-primary" onclick="openNewStopModal(null, null, '${day.id}')">+ Tappa</button>
+                  <button class="btn btn-sm" onclick="optimizeDayOrder('${day.id}')">⚡ Ottimizza</button>
+                  ${trip.days.length > 1 ? `<button class="btn btn-sm btn-danger" onclick="deleteDay('${day.id}')">🗑️</button>` : ''}
+                </div>
+              </div>
+
+              ${dayStops.length === 0 ? `<div style="font-size:12px; color:var(--text-muted); padding:10px; border:1px dashed var(--border); border-radius:10px;">Nessuna tappa. Clicca <strong>+ Tappa</strong> o esplora sulla mappa!</div>` : ''}
+
+              ${dayStops.map((s, idx) => {
+                const thumbContent = s.photo
+                  ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" onerror="this.parentElement.innerHTML='${s.icon || '📍'}'">`
+                  : `${s.icon || '📍'}`;
+
+                const cardHtml = `
+                  <div class="stop-card" onclick="focusStop('${s.id}')">
+                    <div class="stop-thumb">${thumbContent}</div>
+                    <div class="stop-body">
+                      <div class="stop-top">
+                        <span class="stop-badge" style="background:${s.color || day.color}">${idx + 1}</span>
+                        <div class="stop-title">${s.icon || ''} ${escapeHtml(s.name)}</div>
+                      </div>
+                      <div class="stop-sub">
+                        <span>${escapeHtml(s.category)}</span>
+                        ${s.time ? `<span>🕒 ${escapeHtml(s.time)}</span>` : ''}
+                      </div>
+                      <div class="stop-desc">${escapeHtml(s.description || 'Nessuna descrizione.')}</div>
+                      <div class="stop-actions" onclick="event.stopPropagation()">
+                        <button class="icon-btn" onclick="moveStop('${s.id}', -1)">↑</button>
+                        <button class="icon-btn" onclick="moveStop('${s.id}', 1)">↓</button>
+                        <button class="icon-btn" onclick="openEditStopModal('${s.id}')">✏️ Modifica</button>
+                        <button class="icon-btn" onclick="deleteStop('${s.id}')">🗑️</button>
+                      </div>
+                    </div>
+                  </div>`;
+
+                let legHtml = "";
+                if (idx < dayStops.length - 1) {
+                  const nextStop = dayStops[idx + 1];
+                  const modeKey = s.transportToNext || "foot";
+                  const modeCfg = TRANSPORT_MODES[modeKey] || TRANSPORT_MODES.foot;
+                  const est = estimateLeg(s, nextStop, modeKey);
+                  const optionsHtml = Object.entries(TRANSPORT_MODES).map(([k, cfg]) =>
+                    `<option value="${k}" ${k === modeKey ? 'selected' : ''}>${cfg.label}</option>`
+                  ).join("");
+
+                  legHtml = `
+                    <div class="leg-connector" style="border-left-color:${modeCfg.color}">
+                      <div class="leg-row">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <span class="leg-color-dot" style="background:${modeCfg.color}"></span>
+                          <select class="leg-select" onchange="changeStopTransport('${s.id}', this.value)">${optionsHtml}</select>
+                        </div>
+                        <span class="leg-meta" id="leg-meta-${s.id}">${est.km} km • ~${est.timeText}</span>
+                      </div>
+                      <input class="leg-note-input" value="${escapeHtml(s.transportNote || '')}" placeholder="Aggiungi linea o dettaglio (es. Linea Ginza)..." onchange="changeStopTransportNote('${s.id}', this.value)" />
+                    </div>`;
+                }
+                return cardHtml + legHtml;
+              }).join("")}
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function changeStopTransport(stopId, modeKey) {
+      const s = trip.stops.find(x => x.id === stopId);
+      if (!s) return;
+      s.transportToNext = modeKey;
+      saveState();
+      renderDaysAccordions();
+      updateMapMarkersAndRoutes();
+    }
+
+    function changeStopTransportNote(stopId, note) {
+      const s = trip.stops.find(x => x.id === stopId);
+      if (!s) return;
+      s.transportNote = note;
+      saveState();
+      updateMapMarkersAndRoutes();
+    }
+
+    function estimateLeg(a, b, modeKey) {
+      const distMeters = haversine(a, b);
+      const cfg = TRANSPORT_MODES[modeKey] || TRANSPORT_MODES.foot;
+      const kmNum = distMeters / 1000;
+      const mins = Math.max(1, Math.round((kmNum / cfg.speedKmh) * 60));
+      return { meters: distMeters, km: kmNum.toFixed(1), mins, timeText: mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min` };
+    }
+
+    function moveStop(stopId, dir) {
+      const stop = trip.stops.find(s => s.id === stopId);
+      if (!stop) return;
+      const sameDayIndices = trip.stops.map((s, i) => s.dayId === stop.dayId ? i : -1).filter(i => i !== -1);
+      const pos = sameDayIndices.indexOf(trip.stops.indexOf(stop));
+      const targetPos = pos + dir;
+      if (targetPos < 0 || targetPos >= sameDayIndices.length) return;
+      const idxA = sameDayIndices[pos], idxB = sameDayIndices[targetPos];
+      [trip.stops[idxA], trip.stops[idxB]] = [trip.stops[idxB], trip.stops[idxA]];
+      saveState();
+      renderAll();
+    }
+
+    function deleteStop(stopId) {
+      trip.stops = trip.stops.filter(s => s.id !== stopId);
+      if (map) map.closePopup();
+      saveState();
+      renderAll();
+    }
+
+    function deleteStopFromMap(stopId) {
+      if (!confirm("Eliminare questo segnaposto dalla mappa?")) return;
+      deleteStop(stopId);
+    }
+
+    function focusStop(stopId) {
+      const s = trip.stops.find(x => x.id === stopId);
+      if (!s || !map) return;
+      if (activeMapDayId !== s.dayId) {
+        activeMapDayId = s.dayId;
+        renderDaysBar();
+        renderDaysAccordions();
+        updateMapMarkersAndRoutes().then(() => openStopPopupOnMap(s));
+      } else {
+        openStopPopupOnMap(s);
+      }
+      if (window.innerWidth <= 860) toggleMobileView(true);
+    }
+
+    function openStopPopupOnMap(s) {
+      map.flyTo([s.lat, s.lng], 15, { duration: 0.7 });
+      setTimeout(() => {
+        markersLayer.eachLayer(layer => { if (layer.options.stopId === s.id) layer.openPopup(); });
+      }, 200);
+    }
+
+    function fitMapToActiveDay() {
+      if (!map || !activeMapDayId) return;
+      const dayStops = trip.stops.filter(s => s.dayId === activeMapDayId);
+      if (dayStops.length === 0) return;
+      const bounds = L.latLngBounds(dayStops.map(s => [s.lat, s.lng]));
+      map.fitBounds(bounds, { padding: [55, 55], maxZoom: 14 });
+    }
+
+    function updateMapDayBanner() {
+      const banner = document.getElementById("mapDayBanner");
+      const day = trip.days.find(d => d.id === activeMapDayId);
+      if (!day || !banner) return;
+      const idx = trip.days.indexOf(day) + 1;
+      banner.innerHTML = `<span class="day-dot" style="background:${day.color}"></span><span>Giorno ${idx}: ${escapeHtml(day.title.replace(/^Giorno \d+:\s*/i, ''))}</span>`;
+    }
+
+    async function updateMapMarkersAndRoutes() {
+      if (!map) return;
+      markersLayer.clearLayers();
+      routesLayer.clearLayers();
+      updateMapDayBanner();
+
+      const day = trip.days.find(d => d.id === activeMapDayId);
+      if (!day) return;
+      const dayStops = trip.stops.filter(s => s.dayId === day.id);
+
+      // Segnaposto TRASCINABILI e MODIFICABILI direttamente sulla mappa
+      dayStops.forEach((s, idx) => {
+        const pinColor = s.color || day.color;
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="custom-pin" style="background:${pinColor}"><div class="custom-pin-inner">${idx + 1}</div></div>`,
+          iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -32]
+        });
+
+        const marker = L.marker([s.lat, s.lng], {
+          icon,
+          stopId: s.id,
+          draggable: true
+        }).addTo(markersLayer);
+
+        // Aggiorna posizione quando il pin viene trascinato sulla mappa
+        marker.on("dragend", (evt) => {
+          const pos = evt.target.getLatLng();
+          s.lat = Number(pos.lat.toFixed(6));
+          s.lng = Number(pos.lng.toFixed(6));
+          saveState();
+          renderDaysAccordions();
+          updateMapMarkersAndRoutes();
+        });
+
+        const photoHtml = s.photo ? `<img class="popup-img" src="${escapeHtml(s.photo)}" onerror="this.style.display='none'">` : "";
+        marker.bindPopup(`
+          ${photoHtml}
+          <div class="popup-body">
+            <div class="popup-title">${s.icon || '📍'} ${escapeHtml(s.name)}</div>
+            <div style="font-size:11px; color:${pinColor}; font-weight:700; margin-bottom:4px;">${escapeHtml(day.title)} ${s.time ? '• ' + s.time : ''}</div>
+            <div class="popup-desc">${escapeHtml(s.description || '')}</div>
+            <div style="font-size:10.5px; color:var(--text-muted); margin-bottom:8px;">✋ Puoi trascinare il pin sulla mappa per spostarlo</div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" onclick="openEditStopModal('${s.id}')">✏️ Modifica</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteStopFromMap('${s.id}')">🗑️ Elimina</button>
+              <a class="btn btn-sm" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}">↗️ Maps</a>
+            </div>
+          </div>`);
+      });
+
+      let totalDist = 0, totalSec = 0;
+      for (let i = 0; i < dayStops.length - 1; i++) {
+        const fromStop = dayStops[i], toStop = dayStops[i + 1];
+        const modeKey = fromStop.transportToNext || "foot";
+        const res = await drawSegmentRoute(fromStop, toStop, modeKey);
+        totalDist += res.distance;
+        totalSec += res.duration;
+
+        const legMetaEl = document.getElementById("leg-meta-" + fromStop.id);
+        if (legMetaEl) {
+          const km = (res.distance / 1000).toFixed(1);
+          const mins = Math.max(1, Math.round(res.duration / 60));
+          const tStr = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
+          legMetaEl.textContent = `${km} km • ~${tStr}`;
+        }
+      }
+
+      const summaryEl = document.getElementById("summary-" + day.id);
+      if (summaryEl) {
+        if (dayStops.length < 2) summaryEl.textContent = `${dayStops.length} tappa`;
+        else {
+          const km = (totalDist / 1000).toFixed(1);
+          const mins = Math.round(totalSec / 60);
+          const tStr = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
+          summaryEl.textContent = `📏 ${km} km • ⏱️ ~${tStr}`;
+        }
+      }
+    }
+
+    // Disegna il tragitto con il COLORE e STILE del mezzo scelto
+    async function drawSegmentRoute(fromStop, toStop, modeKey) {
+      const cfg = TRANSPORT_MODES[modeKey] || TRANSPORT_MODES.foot;
+      const cacheKey = `${modeKey}:${fromStop.lat.toFixed(4)},${fromStop.lng.toFixed(4)}->${toStop.lat.toFixed(4)},${toStop.lng.toFixed(4)}`;
+      const tooltipText = `${cfg.label}${fromStop.transportNote ? ' (' + escapeHtml(fromStop.transportNote) + ')' : ''}`;
+      const lineOpts = {
+        color: cfg.color,
+        weight: cfg.weight || 4.5,
+        dashArray: cfg.dash || null,
+        opacity: 0.9
+      };
+
+      if (!cfg.osrm) {
+        const latlngs = [[fromStop.lat, fromStop.lng], [toStop.lat, toStop.lng]];
+        const est = estimateLeg(fromStop, toStop, modeKey);
+        const poly = L.polyline(latlngs, lineOpts).addTo(routesLayer);
+        poly.bindTooltip(`${tooltipText} • ${est.km} km (~${est.timeText})`, { sticky: true });
+        return { distance: est.meters, duration: est.mins * 60 };
+      }
+
+      if (routeCache[cacheKey]) {
+        const c = routeCache[cacheKey];
+        const poly = L.polyline(c.coords, lineOpts).addTo(routesLayer);
+        const mins = Math.max(1, Math.round(c.duration / 60));
+        poly.bindTooltip(`${tooltipText} • ${(c.distance/1000).toFixed(1)} km (~${mins} min)`, { sticky: true });
+        return { distance: c.distance, duration: c.duration };
+      }
+
+      try {
+        const coordStr = `${fromStop.lng},${fromStop.lat};${toStop.lng},${toStop.lat}`;
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 4500);
+        const resp = await fetch(`https://router.project-osrm.org/route/v1/${cfg.osrm}/${coordStr}?overview=full&geometries=geojson`, { signal: controller.signal });
+        clearTimeout(tid);
+        const data = await resp.json();
+
+        if (data.code === "Ok" && data.routes && data.routes[0]) {
+          const r = data.routes[0];
+          const latlngs = r.geometry.coordinates.map(c => [c[1], c[0]]);
+          const adjDuration = modeKey === "bus" ? r.duration * 1.35 : r.duration;
+          routeCache[cacheKey] = { coords: latlngs, distance: r.distance, duration: adjDuration };
+          const poly = L.polyline(latlngs, lineOpts).addTo(routesLayer);
+          const mins = Math.max(1, Math.round(adjDuration / 60));
+          poly.bindTooltip(`${tooltipText} • ${(r.distance/1000).toFixed(1)} km (~${mins} min)`, { sticky: true });
+          return { distance: r.distance, duration: adjDuration };
+        }
+      } catch (e) {}
+
+      const est = estimateLeg(fromStop, toStop, modeKey);
+      const poly = L.polyline([[fromStop.lat, fromStop.lng], [toStop.lat, toStop.lng]], {
+        color: cfg.color, weight: 4, dashArray: "6, 6", opacity: 0.85
+      }).addTo(routesLayer);
+      poly.bindTooltip(`${tooltipText} • ${est.km} km (~${est.timeText})`, { sticky: true });
+      return { distance: est.meters, duration: est.mins * 60 };
+    }
+
+    function haversine(a, b) {
+      const R = 6371000, rad = Math.PI / 180;
+      const dLat = (b.lat - a.lat) * rad, dLon = (b.lng - a.lng) * rad;
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function optimizeDayOrder(dayId) {
+      const dayStops = trip.stops.filter(s => s.dayId === dayId);
+      if (dayStops.length < 3) return alert("Servono almeno 3 tappe nel giorno per ottimizzare.");
+      const remaining = [...dayStops];
+      const ordered = [remaining.shift()];
+      while (remaining.length > 0) {
+        const last = ordered[ordered.length - 1];
+        let bestIdx = 0, bestDist = Infinity;
+        remaining.forEach((cand, i) => { const d = haversine(last, cand); if (d < bestDist) { bestDist = d; bestIdx = i; } });
+        ordered.push(remaining.splice(bestIdx, 1)[0]);
+      }
+      trip.stops = [...trip.stops.filter(s => s.dayId !== dayId), ...ordered];
+      saveState();
+      renderAll();
+    }
+
+    window._lastSearchResults = [];
+
+    async function searchPhoton() {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      const status = document.getElementById("searchStatus");
+      const box = document.getElementById("searchResults");
+      status.textContent = "⏳ Ricerca in corso in Giappone...";
+      box.innerHTML = "";
+      try {
+        const c = map ? map.getCenter() : { lat: 35.68, lng: 139.76 };
+        const resp = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q + " Japan")}&lat=${c.lat}&lon=${c.lng}&limit=10`);
+        const data = await resp.json();
+        const feats = data.features || [];
+        status.textContent = feats.length ? `Trovati ${feats.length} risultati:` : "Nessun risultato trovato.";
+        renderSearchResults(feats.map(f => ({
+          name: f.properties.name || f.properties.street || q,
+          sub: [f.properties.city || f.properties.state, f.properties.osm_value].filter(Boolean).join(" • "),
+          lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
+          cat: guessCategory(f.properties.osm_key, f.properties.osm_value)
+        })));
+      } catch (e) { status.textContent = "Errore nella ricerca. Riprova tra poco."; }
+    }
+
+    async function searchNearbyOSM(type) {
+      const c = map ? map.getCenter() : { lat: 35.68, lng: 139.76 };
+      const status = document.getElementById("searchStatus");
+      const box = document.getElementById("searchResults");
+      status.textContent = "⏳ Scansione OpenStreetMap attorno alla mappa...";
+      box.innerHTML = "";
+
+      let tagFilter = `node["amenity"="restaurant"](around:1800,${c.lat},${c.lng});`;
+      if (type === "temple") tagFilter = `node["amenity"="place_of_worship"](around:2200,${c.lat},${c.lng});`;
+      if (type === "cafe") tagFilter = `node["amenity"="cafe"](around:1800,${c.lat},${c.lng});`;
+      if (type === "hotel") tagFilter = `node["tourism"="hotel"](around:2200,${c.lat},${c.lng});`;
+      if (type === "attraction") tagFilter = `node["tourism"="attraction"](around:2500,${c.lat},${c.lng});`;
+
+      try {
+        const resp = await fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(`[out:json][timeout:10];(${tagFilter});out body 15;`));
+        const data = await resp.json();
+        const items = (data.elements || []).filter(el => el.tags && (el.tags.name || el.tags["name:en"])).map(el => ({
+          name: el.tags["name:en"] || el.tags.name,
+          sub: el.tags.cuisine ? `Cucina: ${el.tags.cuisine}` : (el.tags.tourism || el.tags.amenity || "Giappone"),
+          lat: el.lat, lng: el.lon,
+          cat: type === "restaurant" || type === "cafe" ? "Ristorante" : (type === "hotel" ? "Hotel" : "Attrazione")
+        }));
+        status.textContent = items.length ? `Trovati ${items.length} luoghi vicino al centro mappa:` : "Nessun luogo qui: sposta la mappa su Tokyo, Kyoto o Osaka!";
+        renderSearchResults(items);
+      } catch (e) { status.textContent = "Server Overpass occupato: riprova tra poco."; }
+    }
+
+    function renderSearchResults(items) {
+      window._lastSearchResults = items;
+      document.getElementById("searchResults").innerHTML = items.map((it, idx) => `
+        <div class="result-item">
+          <div style="min-width:0;">
+            <div style="font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(it.sub || 'Giappone')}</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button class="btn btn-sm" onclick="previewResult(${idx})">👁️</button>
+            <button class="btn btn-sm btn-primary" onclick="addSearchResultByIdx(${idx})">+ Aggiungi</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function previewResult(idx) {
+      const it = window._lastSearchResults[idx];
+      if (!it || !map) return;
+      if (window.innerWidth <= 860) toggleMobileView(true);
+      map.flyTo([it.lat, it.lng], 15);
+    }
+
+    async function addSearchResultByIdx(idx) {
+      const item = window._lastSearchResults[idx];
+      if (!item) return;
+      const day = trip.days.find(d => d.id === activeMapDayId) || trip.days[0];
+      day.collapsed = false;
+      const iconMap = { Ristorante: "🍜", Hotel: "🏨", Attrazione: "⛩️" };
+      const newStop = {
+        id: "s" + Date.now(), dayId: day.id, name: item.name, category: item.cat || "Attrazione",
+        icon: iconMap[item.cat] || "📍", color: day.color, time: "", lat: item.lat, lng: item.lng,
+        description: item.sub || "Aggiunto dalla ricerca mappa.", photo: "", transportToNext: "foot", transportNote: ""
+      };
+      trip.stops.push(newStop);
+      saveState();
+      renderAll();
+      if (map) map.flyTo([item.lat, item.lng], 15);
+      enrichSingleStopFromWiki(newStop);
+    }
+
+    function guessCategory(key, val) {
+      if (val === "restaurant" || val === "cafe" || val === "fast_food") return "Ristorante";
+      if (val === "hotel" || val === "hostel") return "Hotel";
+      if (key === "railway" || val === "station") return "Trasporto";
+      return "Attrazione";
+    }
+
+    async function hydrateDefaultPhotos() {
+      const needPhoto = trip.stops.filter(s => !s.photo && s.wikiTitle);
+      if (needPhoto.length === 0) return;
+      try {
+        const titles = needPhoto.map(s => s.wikiTitle).join("|");
+        const resp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages&pithumbsize=500&format=json&origin=*`);
+        const data = await resp.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        let updated = false;
+        needPhoto.forEach(s => {
+          const match = pages.find(p => p.title && p.title.toLowerCase().includes(s.wikiTitle.split(" ")[0].toLowerCase()) && p.thumbnail);
+          if (match) { s.photo = match.thumbnail.source; updated = true; }
+        });
+        if (updated) { saveState(); renderDaysAccordions(); updateMapMarkersAndRoutes(); }
+      } catch (e) {}
+    }
+
+    async function fetchWikiInfo(query) {
+      for (const lang of ["it", "en"]) {
+        try {
+          const resp = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=pageimages|extracts&pithumbsize=600&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`);
+          const data = await resp.json();
+          const pages = Object.values((data.query && data.query.pages) || {});
+          if (pages.length > 0) return { photo: pages[0].thumbnail ? pages[0].thumbnail.source : "", desc: pages[0].extract || "" };
+        } catch (e) {}
+      }
+      return { photo: "", desc: "" };
+    }
+
+    async function enrichSingleStopFromWiki(stop) {
+      const info = await fetchWikiInfo(stop.name);
+      if (info.photo || info.desc) {
+        if (info.photo) stop.photo = info.photo;
+        if (info.desc) stop.description = info.desc;
+        saveState(); renderDaysAccordions(); updateMapMarkersAndRoutes();
+      }
+    }
+
+    async function autoFetchWikipedia() {
+      const name = document.getElementById("stopName").value.trim();
+      if (!name) return alert("Inserisci prima il nome del luogo!");
+      const info = await fetchWikiInfo(name);
+      if (info.photo) document.getElementById("stopPhoto").value = info.photo;
+      if (info.desc) document.getElementById("stopDesc").value = info.desc;
+      if (!info.photo && !info.desc) alert("Nessuna voce trovata su Wikipedia.");
+    }
+
+    const JAPAN_AI_DB = {
+      Tokyo: [
+        { name: "TeamLab Planets TOKYO", mood: "pop", cat: "Attrazione", icon: "✨", lat: 35.6491, lng: 139.7897, desc: "Museo d'arte digitale immersivo tra luci e specchi.", transport: "metro" },
+        { name: "Akihabara Electric Town", mood: "pop", cat: "Shopping", icon: "🎮", lat: 35.6984, lng: 139.7731, desc: "Il paradiso di anime, manga e retro-gaming.", transport: "metro" },
+        { name: "Tsukiji Outer Market", mood: "food", cat: "Ristorante", icon: "🍣", lat: 35.6655, lng: 139.7707, desc: "Mercato famoso per sushi freschissimo e street food.", transport: "metro" },
+        { name: "Roppongi Hills Mori Tower", mood: "culture", cat: "Attrazione", icon: "🏙️", lat: 35.6605, lng: 139.7292, desc: "Terrazza panoramica con vista sulla Tokyo Tower.", transport: "metro" },
+        { name: "Giardino Nazionale Shinjuku Gyoen", mood: "nature", cat: "Natura", icon: "🌸", lat: 35.6852, lng: 139.7101, desc: "Uno dei parchi più curati e belli di Tokyo.", transport: "foot" }
+      ],
+      Kyoto: [
+        { name: "Bosco di Bambù di Arashiyama", mood: "nature", cat: "Natura", icon: "🎋", lat: 35.0168, lng: 135.6713, desc: "Sentiero incantato tra altissime canne di bambù.", transport: "metro" },
+        { name: "Kinkaku-ji (Padiglione d'Oro)", mood: "culture", cat: "Attrazione", icon: "🏯", lat: 35.0394, lng: 135.7292, desc: "Tempio zen ricoperto di foglie d'oro.", transport: "bus" },
+        { name: "Quartiere Pontocho", mood: "food", cat: "Ristorante", icon: "🏮", lat: 35.0061, lng: 135.7711, desc: "Vicolo tradizionale sul fiume ideale per cene tipiche.", transport: "foot" },
+        { name: "Sentiero del Filosofo", mood: "nature", cat: "Natura", icon: "🌸", lat: 35.0268, lng: 135.7955, desc: "Passeggiata panoramica lungo il canale dei ciliegi.", transport: "bus" }
+      ],
+      Osaka: [
+        { name: "Mercato Kuromon Ichiba", mood: "food", cat: "Ristorante", icon: "🦀", lat: 34.6654, lng: 135.5062, desc: "Mercato celebre per pesce alla griglia e wagyu.", transport: "metro" },
+        { name: "Shinsekai & Tsutenkaku", mood: "pop", cat: "Attrazione", icon: "🎡", lat: 34.6525, lng: 135.5063, desc: "Quartiere retrò famoso per i kushikatsu.", transport: "metro" },
+        { name: "Umeda Sky Building", mood: "culture", cat: "Attrazione", icon: "🏙️", lat: 34.7053, lng: 135.4896, desc: "Grattacielo con osservatorio sospeso a 360°.", transport: "metro" }
+      ],
+      Nara: [
+        { name: "Tempio Todai-ji", mood: "culture", cat: "Attrazione", icon: "🏯", lat: 34.6890, lng: 135.8398, desc: "Ospita il Grande Buddha di bronzo.", transport: "foot" },
+        { name: "Santuario Kasuga Taisha", mood: "nature", cat: "Attrazione", icon: "🏮", lat: 34.6814, lng: 135.8484, desc: "Santuario immerso nel bosco con 3.000 lanterne.", transport: "foot" }
+      ],
+      Hakone: [
+        { name: "Hakone Open-Air Museum", mood: "culture", cat: "Attrazione", icon: "🎨", lat: 35.2449, lng: 139.0513, desc: "Museo di sculture all'aperto tra le montagne.", transport: "bus" },
+        { name: "Owakudani (Valle Vulcanica)", mood: "nature", cat: "Natura", icon: "🌋", lat: 35.2442, lng: 139.0195, desc: "Valle geotermica con fumarole e uova nere.", transport: "bus" }
+      ],
+      Kamakura: [
+        { name: "Grande Buddha di Kamakura (Kotoku-in)", mood: "culture", cat: "Attrazione", icon: "🗿", lat: 35.3167, lng: 139.5357, desc: "Statua monumentale in bronzo all'aperto.", transport: "metro" },
+        { name: "Komachi-dori", mood: "food", cat: "Ristorante", icon: "🍡", lat: 35.3204, lng: 139.5517, desc: "Via pedonale piena di street food e matcha.", transport: "foot" }
+      ],
+      Hiroshima: [
+        { name: "Parco Memoriale della Pace & Genbaku Dome", mood: "culture", cat: "Attrazione", icon: "🕊️", lat: 34.3955, lng: 132.4536, desc: "Luogo patrimonio UNESCO dedicato alla pace.", transport: "ferry" },
+        { name: "Santuario di Itsukushima (Miyajima)", mood: "nature", cat: "Attrazione", icon: "⛩️", lat: 34.2960, lng: 132.3198, desc: "Il celebre torii rosso sull'acqua.", transport: "ferry" }
+      ]
+    };
+
+    async function generateLocalAIStops() {
+      const city = document.getElementById("aiCity").value;
+      const mood = document.getElementById("aiMood").value;
+      const dayId = document.getElementById("aiTargetDay").value || trip.days[0].id;
+      const day = trip.days.find(d => d.id === dayId);
+      const pool = JAPAN_AI_DB[city] || [];
+      let picks = mood === "all" ? pool : pool.filter(p => p.mood === mood);
+      if (picks.length === 0) picks = pool;
+
+      let added = 0;
+      const newStops = [];
+      picks.forEach((p, idx) => {
+        if (!trip.stops.some(s => s.name === p.name && s.dayId === day.id)) {
+          const st = {
+            id: "s" + Date.now() + idx, dayId: day.id, name: p.name, category: p.cat, icon: p.icon,
+            color: day.color, time: `${9 + idx * 2}:30`, lat: p.lat, lng: p.lng, description: p.desc,
+            photo: "", transportToNext: p.transport || "foot", transportNote: ""
+          };
+          trip.stops.push(st); newStops.push(st); added++;
+        }
+      });
+
+      day.collapsed = false;
+      activeMapDayId = day.id;
+      saveState(); renderAll(); fitMapToActiveDay();
+      newStops.forEach(s => enrichSingleStopFromWiki(s));
+      appendAILog(`<strong>TabiBot:</strong> Aggiunte <strong>${added} tappe</strong> per <strong>${city}</strong> nel giorno <em>${escapeHtml(day.title)}</em>!`);
+    }
+
+    function saveGeminiConfig() {
+      try {
+        localStorage.setItem("tablog_gemini_key", document.getElementById("geminiKeyInput").value.trim());
+        localStorage.setItem("tablog_gemini_model", document.getElementById("geminiModelInput").value.trim() || "gemini-2.5-flash");
+      } catch (e) {}
+    }
+
+    async function handleAIChat() {
+      const promptEl = document.getElementById("aiPrompt");
+      const text = promptEl.value.trim();
+      if (!text) return;
+      promptEl.value = "";
+      appendAILog(`<strong>Tu:</strong> ${escapeHtml(text)}`);
+
+      let apiKey = "", model = "gemini-2.5-flash";
+      try { apiKey = localStorage.getItem("tablog_gemini_key") || ""; model = localStorage.getItem("tablog_gemini_model") || "gemini-2.5-flash"; } catch (e) {}
+
+      if (apiKey) {
+        appendAILog(`<em>⏳ Chiedo a Gemini (${escapeHtml(model)})...</em>`);
+        try {
+          const sys = `Sei un esperto di viaggi in Giappone. Rispondi in italiano in modo conciso e utile. Se l'utente chiede luoghi specifici da aggiungere, includi alla fine un blocco JSON valido tra \`\`\`json e \`\`\` con un array di oggetti: [{"name":"...", "lat":35.68, "lng":139.76, "category":"Ristorante|Attrazione|Natura", "icon":"🍜", "description":"...", "transportToNext":"foot|metro|shinkansen|bus|car"}].`;
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nRichiesta: " + text }] }] })
+          });
+          const data = await resp.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Nessuna risposta ricevuta.";
+          const jsonMatch = reply.match(/```json\s*([\s\S]*?)```/);
+          let importBtn = "";
+          if (jsonMatch) {
+            window._lastAIStops = JSON.parse(jsonMatch[1]);
+            importBtn = `<br><button class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="importGeminiStops()">➕ Importa ${window._lastAIStops.length} luoghi sulla mappa</button>`;
+          }
+          appendAILog(`<strong>Gemini ✨:</strong> ${escapeHtml(reply.replace(/```json[\s\S]*?```/, ""))}${importBtn}`);
+        } catch (err) { appendAILog(`<strong>Errore Gemini:</strong> Verifica la tua API key.`); }
+      } else {
+        const low = text.toLowerCase();
+        let answer = "Usa il generatore qui sopra per aggiungere subito tappe a Tokyo, Kyoto, Osaka, Nara o Hakone!";
+        if (low.includes("ramen") || low.includes("mangiare") || low.includes("cibo")) answer = "Prova <strong>Omoide Yokocho</strong> a Shinjuku, il <strong>Mercato Nishiki</strong> a Kyoto e <strong>Dotonbori</strong> a Osaka!";
+        else if (low.includes("treno") || low.includes("jr") || low.includes("shinkansen")) answer = "Usa una <strong>Suica/Pasmo</strong> per metro e bus, e valuta i biglietti singoli Shinkansen Tokyo–Kyoto.";
+        appendAILog(`<strong>TabiBot (Locale 0€):</strong> ${answer}<br><small style="color:var(--text-muted)">💡 Inserisci una chiave gratuita Gemini nelle impostazioni sotto per domande libere.</small>`);
+      }
+    }
+
+    function importGeminiStops() {
+      const list = window._lastAIStops || [];
+      const day = trip.days.find(d => d.id === activeMapDayId) || trip.days[0];
+      day.collapsed = false;
+      list.forEach((p, idx) => {
+        const st = {
+          id: "s" + Date.now() + idx, dayId: day.id, name: p.name, category: p.category || "Attrazione",
+          icon: p.icon || "📍", color: day.color, time: "", lat: Number(p.lat), lng: Number(p.lng),
+          description: p.description || "", photo: "", transportToNext: p.transportToNext || "foot", transportNote: ""
+        };
+        trip.stops.push(st);
+        enrichSingleStopFromWiki(st);
+      });
+      saveState(); renderAll(); fitMapToActiveDay();
+    }
+
+    function appendAILog(html) {
+      const log = document.getElementById("aiLog");
+      log.innerHTML += `<div class="ai-msg">${html}</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === "tab-" + tabName));
+      if (window.innerWidth <= 860) toggleMobileView(false);
+    }
+
+    function toggleMobileView(forceMap) {
+      const sb = document.getElementById("sidebar");
+      const btn = document.getElementById("mobileToggleBtn");
+      showingMobileMap = typeof forceMap === "boolean" ? forceMap : !showingMobileMap;
+      sb.classList.toggle("mobile-hidden", showingMobileMap);
+      btn.textContent = showingMobileMap ? "📋 Vedi Itinerario" : "🗺️ Vedi Mappa";
+      if (showingMobileMap && map) setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function populateDaySelects() {
+      const opts = trip.days.map((d, i) => `<option value="${d.id}">Giorno ${i + 1}: ${escapeHtml(d.title.slice(0, 28))}</option>`).join("");
+      document.getElementById("stopDay").innerHTML = opts;
+      document.getElementById("aiTargetDay").innerHTML = opts;
+    }
+
+    function openNewStopModal(lat, lng, explicitDayId) {
+      populateDaySelects();
+      const day = trip.days.find(d => d.id === (explicitDayId || activeMapDayId)) || trip.days[0];
+      const center = map ? map.getCenter() : { lat: 35.68, lng: 139.76 };
+      document.getElementById("stopModalTitle").textContent = "📍 Nuovo Segnaposto";
+      document.getElementById("editStopId").value = "";
+      document.getElementById("stopName").value = "";
+      document.getElementById("stopDay").value = day.id;
+      document.getElementById("stopTime").value = "";
+      document.getElementById("stopCat").value = "Attrazione";
+      document.getElementById("stopColor").value = day.color;
+      document.getElementById("stopIcon").value = "⛩️";
+      document.getElementById("stopLat").value = (lat ?? center.lat).toFixed(5);
+      document.getElementById("stopLng").value = (lng ?? center.lng).toFixed(5);
+      document.getElementById("stopPhoto").value = "";
+      document.getElementById("stopDesc").value = "";
+      openModal("stopModal");
+    }
+
+    function openEditStopModal(stopId) {
+      if (map) map.closePopup();
+      populateDaySelects();
+      const s = trip.stops.find(x => x.id === stopId);
+      if (!s) return;
+      document.getElementById("stopModalTitle").textContent = "✏️ Modifica Segnaposto";
+      document.getElementById("editStopId").value = s.id;
+      document.getElementById("stopName").value = s.name;
+      document.getElementById("stopDay").value = s.dayId;
+      document.getElementById("stopTime").value = s.time || "";
+      document.getElementById("stopCat").value = s.category || "Attrazione";
+      document.getElementById("stopColor").value = s.color || "#e11d48";
+      document.getElementById("stopIcon").value = s.icon || "📍";
+      document.getElementById("stopLat").value = s.lat;
+      document.getElementById("stopLng").value = s.lng;
+      document.getElementById("stopPhoto").value = s.photo || "";
+      document.getElementById("stopDesc").value = s.description || "";
+      openModal("stopModal");
+    }
+
+    function pickEmoji(em) { document.getElementById("stopIcon").value = em; }
+
+    function saveStopFromModal() {
+      const id = document.getElementById("editStopId").value;
+      const name = document.getElementById("stopName").value.trim();
+      if (!name) return alert("Inserisci un nome per il luogo!");
+      const existing = id ? trip.stops.find(s => s.id === id) : null;
+      const dayId = document.getElementById("stopDay").value;
+
+      const payload = {
+        id: id || "s" + Date.now(), dayId, name,
+        time: document.getElementById("stopTime").value.trim(),
+        category: document.getElementById("stopCat").value,
+        color: document.getElementById("stopColor").value,
+        icon: document.getElementById("stopIcon").value || "📍",
+        lat: parseFloat(document.getElementById("stopLat").value) || 35.68,
+        lng: parseFloat(document.getElementById("stopLng").value) || 139.76,
+        photo: document.getElementById("stopPhoto").value.trim(),
+        description: document.getElementById("stopDesc").value.trim(),
+        transportToNext: (existing && existing.transportToNext) || "foot",
+        transportNote: (existing && existing.transportNote) || ""
+      };
+
+      if (id) { const idx = trip.stops.findIndex(s => s.id === id); if (idx !== -1) trip.stops[idx] = payload; }
+      else trip.stops.push(payload);
+
+      const day = trip.days.find(d => d.id === dayId);
+      if (day) day.collapsed = false;
+      activeMapDayId = dayId;
+      saveState(); closeModal("stopModal"); renderAll();
+      if (map) map.flyTo([payload.lat, payload.lng], 14);
+    }
+
+    function applySiteTheme(themeName, persist = true) {
+      document.documentElement.setAttribute("data-theme", themeName);
+      document.documentElement.style.removeProperty("--accent");
+      document.documentElement.style.removeProperty("--accent-hover");
+      document.querySelectorAll(".theme-card").forEach(c => c.classList.toggle("active", c.dataset.themePick === themeName));
+      if (persist) { trip.theme = themeName; saveState(); }
+    }
+
+    function applyCustomAccent(hex) {
+      document.documentElement.style.setProperty("--accent", hex);
+      document.documentElement.style.setProperty("--accent-hover", hex);
+    }
+
+    function applyCustomFont(fontVal) { document.documentElement.style.setProperty("--font-main", fontVal); }
+
+    function copyShareUrl() {
+      const url = location.origin + location.pathname + "#trip=" + encodeTripToB64(trip);
+      navigator.clipboard.writeText(url).then(() => {
+        document.getElementById("shareFeedback").textContent = "✅ Link copiato negli appunti!";
+      }).catch(() => prompt("Copia questo link:", url));
+    }
+
+    function exportTripJSON() {
+      const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "viaggio-giappone.json";
+      a.click();
+    }
+
+    function importTripJSON(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.days && parsed.stops) {
+            trip = normalizeTrip(parsed);
+            activeMapDayId = (trip.days[0] && trip.days[0].id) || null;
+            saveState(); renderAll(); fitMapToActiveDay(); closeModal("shareModal");
+          }
+        } catch { alert("File JSON non valido."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDefaultTrip() {
+      if (!confirm("Ripristinare l'itinerario dimostrativo di 5 giorni in Giappone?")) return;
+      trip = JSON.parse(JSON.stringify(DEFAULT_TRIP));
+      activeMapDayId = trip.days[0].id;
+      history.replaceState(null, "", location.pathname);
+      saveState(); renderAll(); fitMapToActiveDay(); hydrateDefaultPhotos(); closeModal("shareModal");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
